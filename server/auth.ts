@@ -42,14 +42,14 @@ function open(c: Ctx, user: string) {
 export function login(c: Ctx, body: { user?: unknown; pass?: unknown; code?: unknown }) {
   const job = queue.then(async () => {
     const now = Date.now(), f = fails.get(c.ip);
-    if (f && f.until > now) throw new HttpError(429, `Terlalu banyak percobaan. Coba lagi ${Math.ceil((f.until - now) / 60_000)} menit lagi.`);
-    recent = recent.filter((t) => t > now - 60_000); if (recent.length >= GLOBAL_PER_MIN) throw new HttpError(429, 'Terlalu banyak percobaan masuk. Tunggu satu menit.');
-    const a = readAuth(); if (!a) throw new HttpError(503, 'Belum ada akun. Jalankan npm run setup dulu.');
+    if (f && f.until > now) throw new HttpError(429, `Terlalu banyak percobaan. Coba lagi ${Math.ceil((f.until - now) / 60_000)} menit lagi.`, `Too many attempts. Try again in ${Math.ceil((f.until - now) / 60_000)} min.`);
+    recent = recent.filter((t) => t > now - 60_000); if (recent.length >= GLOBAL_PER_MIN) throw new HttpError(429, 'Terlalu banyak percobaan masuk. Tunggu satu menit.', 'Too many sign in attempts. Wait one minute.');
+    const a = readAuth(); if (!a) throw new HttpError(503, 'Belum ada akun. Jalankan npm run setup dulu.', 'There is no account yet. Run npm run setup first.');
     const user = String(body.user ?? '').trim().toLowerCase(), key = await scrypt(String(body.pass ?? ''), Buffer.from(a.salt, 'base64'));
     const ok = user === a.user.trim().toLowerCase() && eq(key, Buffer.from(a.hash, 'base64')) && checkCode(a.totp, String(body.code ?? ''));
     if (!ok) {
       recent.push(now); const n = (f && f.until === 0 ? f.n : 0) + 1; fails.set(c.ip, { n, until: n >= LOCK_FAILS ? now + LOCK_MS : 0 }); if (fails.size > 5000) fails.clear();
-      throw new HttpError(401, 'Nama, kata sandi, atau kode tidak cocok.');
+      throw new HttpError(401, 'Nama, kata sandi, atau kode tidak cocok.', 'The name, password or code does not match.');
     }
     fails.delete(c.ip); return open(c, a.user);
   });

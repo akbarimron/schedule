@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { crossTo, setTheme } from '../app.tsx';
 import { api } from '../lib/api.ts';
 import { site } from '../lib/env.ts';
+import { lang, setLang } from '../lib/language.ts';
 import { install, useInstall } from '../lib/install.ts';
 import type { OpenAs } from '../lib/pop.ts';
 import { go } from '../lib/router.tsx';
@@ -29,6 +30,7 @@ export default function Settings() {
   return <div className="wrap set-p"><section className="sec"><Title sub={me ? `Masuk sebagai ${me.user}.` : undefined}>Setelan</Title></section>
     {err && <Empty title="Sebagian setelan tidak bisa dimuat" action={<Btn onClick={load}>Coba lagi</Btn>}>{err}</Empty>}
     <section className="set-s"><div><h2>Tampilan</h2></div><div><div className="set-r"><div><h3>Tema</h3><p>Pilihan ini hanya untuk perangkat yang sedang dipakai.</p></div><Seg label="Tema" value={theme} options={[['light', 'Terang'], ['dark', 'Gelap'], ['auto', 'Ikut perangkat']]} onChange={(v) => { setT(v); setTheme(v); }} /></div>
+      <div className="set-r"><div><h3>Bahasa</h3><p>Tampilan, tanggal, dan jawaban AI mengikuti pilihan ini. Catatan Anda tidak diterjemahkan.</p></div><Seg label="Bahasa" value={lang} options={[['id', 'Bahasa Indonesia'], ['en', 'English']]} onChange={(l) => void setLang(l)} /></div>
       <div className="set-r"><div><h3>Awal minggu</h3><p>Dipakai di jadwal, kalender, dan grafik mingguan.</p></div><Seg label="Awal minggu" value={String(first)} options={[['0', 'Minggu'], ['1', 'Senin']]} onChange={(v) => setFirst(+v)} /></div>
       <div className="set-r"><div><h3>Saat tugas atau jadwal diketuk</h3><p>Popup menampilkan ringkasnya tanpa pindah halaman. Layar terbelah hanya ada di layar lebar, di layar kecil yang dipakai popup.</p></div><Seg label="Saat tugas atau jadwal diketuk" value={openAs} options={[['popup', 'Popup'], ['panel', 'Panel penuh'], ['belah', 'Belah layar']]} onChange={setOpenAs} /></div></div></section>
     <section className="set-s"><div><h2>Aplikasi dan alamat</h2></div><div><div className="set-r"><div><h3>Pasang {site === 'schedule' ? 'Schedule' : 'Todolist'} di perangkat ini</h3><p>{app === 'installed' ? 'Sudah terpasang. Bukanya dari ikonnya sendiri.' : app === 'ready' ? 'Punya ikon sendiri dan langsung terbuka, juga tanpa internet.' : 'Buka menu peramban, lalu pilih Instal aplikasi atau Tambahkan ke layar utama.'}</p></div>{app === 'ready' && <Btn look="solid" onClick={() => void install()}>Pasang</Btn>}</div>{site === 'schedule' ? <div className="set-r"><div><h3>Todolist</h3><p>Tugas yang sama dalam alamat sendiri.</p></div><Btn onClick={() => void crossTo()}>Buka Todolist</Btn></div> : <><div className="set-r"><div><h3>Schedule</h3><p>Habit, Planner, dan College. Untuk keamanan, alamat itu meminta masuk sendiri sekali per perangkat.</p></div><Btn onClick={() => void crossTo()}>Buka Schedule</Btn></div></>}</div></section>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { dec as decimal } from '../../../../shared/money.ts';
 import { dayScore, filled, hoursBy, levelIndex, levelOf, mean } from '../../../../shared/calc.ts';
 import { addDays, clock, DAY_NAMES, durText, fmtDate, MONTH_SHORT, range, startOfWeek, today, weekday } from '../../../../shared/dates.ts';
 import type { Day } from '../../../../shared/types.ts';
@@ -10,7 +11,7 @@ import { useAll, useSetting } from '../../lib/store.ts';
 import { Btn, Empty, Num, Seg, Select, useMedia } from '../../lib/ui.tsx';
 import { GROUP_NAMES, groupIndex, hh, useLevels, type useCats } from './parts.tsx';
 
-const dec = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const dec = (n: number) => decimal(Math.round(n * 10) / 10);
 type Span = '30' | '90' | 'semua';
 /** A day counts in averages once half of it is filled in. */
 const enough = (d?: Day) => filled(d) >= 12;

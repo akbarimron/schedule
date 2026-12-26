@@ -1,3 +1,4 @@
+import { L } from './lang.ts';
 import { addDays, addMonths, daysInMonth, diffDays, monthOf, range, startOfWeek, today, weekday } from './dates.ts';
 import type { Bill, Cat, Day, Debt, Goal, Habit, Plan, PlanLine, TCat, Tx, Wallet } from './types.ts';
 
@@ -6,7 +7,7 @@ export const SLOTS = 48;
 export const weightAt = (c: Cat | undefined, date: string) => { let w = 0; for (const [from, x] of c?.w ?? []) if (from <= date) w = x; return w; };
 export const weightNow = (c: Cat) => c.w?.at(-1)?.[1] ?? 0;
 export type Level = { min: number; label: string };
-export const DEFAULT_LEVELS: Level[] = [{ min: 50, label: 'Sangat produktif' }, { min: 35, label: 'Cukup produktif' }, { min: 24, label: 'Kurang produktif' }, { min: -999, label: 'Tidak produktif' }];
+export const DEFAULT_LEVELS: Level[] = [{ min: 50, label: L('Sangat produktif', 'Very productive') }, { min: 35, label: L('Cukup produktif', 'Productive') }, { min: 24, label: L('Kurang produktif', 'Less productive') }, { min: -999, label: L('Tidak produktif', 'Not productive') }];
 export const levelOf = (score: number, levels = DEFAULT_LEVELS) => levels.find((l) => score >= l.min) ?? levels[levels.length - 1];
 export const levelIndex = (score: number, levels = DEFAULT_LEVELS) => { const i = levels.findIndex((l) => score >= l.min); return i < 0 ? levels.length - 1 : i; };
 export function dayScore(day: Day | undefined, cats: Map<string, Cat>) {

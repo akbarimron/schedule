@@ -16,4 +16,4 @@ for (const f of all) {
   fs.writeFileSync(f + '.br', c); fs.writeFileSync(f + '.gz', zlib.gzipSync(b, { level: 9 })); raw += b.length; br += c.length;
   if (/\.(js|css)$/.test(f) && !f.includes('vendor')) console.log(String(Math.round(c.length / 102.4) / 10).padStart(7), 'KB', path.basename(f));
 }
-console.log(`total ${Math.round(raw / 1024)} KB, setelah brotli ${Math.round(br / 1024)} KB`);
+console.log(`total ${Math.round(raw / 1024)} KB, after brotli ${Math.round(br / 1024)} KB`);

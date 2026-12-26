@@ -1,3 +1,4 @@
+import { L } from './lang.ts';
 import type { Repeat } from './parse.ts';
 export type Cat = { id: string; name: string; code: string; color: string; group?: string; sort?: number; off?: boolean; w?: [string, number][]; goal?: number; gdir?: 'min' | 'max'; words?: string[] };
 export type Day = { id: string; c?: Record<string, string>; rate?: number; hi?: string; jr?: string; m?: Record<string, number | string | boolean> };
@@ -22,4 +23,4 @@ export type Project = { id: string; name: string; color?: string; group?: string
 export type Task = { id: string; title: string; note?: string; proj?: string; col?: string; done?: string; due?: string; at?: number; est?: number; pri?: number; up?: string; sort?: number; rep?: Repeat; tags?: string[]; made?: string; url?: string; arc?: boolean };
 export type Settings = { id: string; v?: Record<string, unknown> };
 export type DocOf = { set: Settings; cat: Cat; day: Day; metric: Metric; habit: Habit; dtpl: DayTpl; wallet: Wallet; tcat: TCat; tx: Tx; debt: Debt; bill: Bill; goal: Goal; pline: PlanLine; plan: Plan; block: Block; week: Week; wtpl: WeekTpl; proj: Project; task: Task };
-export const DEFAULT_COLS: Col[] = [{ id: 'todo', name: 'Belum' }, { id: 'doing', name: 'Dikerjakan' }, { id: 'done', name: 'Selesai', done: true }];
+export const DEFAULT_COLS: Col[] = [{ id: 'todo', name: L('Belum', 'To do') }, { id: 'doing', name: L('Dikerjakan', 'Doing') }, { id: 'done', name: L('Selesai', 'Done'), done: true }];

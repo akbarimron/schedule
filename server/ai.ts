@@ -1,6 +1,7 @@
-import { blockAction, doneOps, hoursAction, payAction, taskAction, txAction, type Action } from '../shared/actions.ts';
+import { blockAction, doneOps, hoursAction, noDue, payAction, taskAction, txAction, type Action } from '../shared/actions.ts';
 import { balances, dayScore, debtState, goalSaved, habitDone, hoursBy, isDaily, levelOf, moneyNow, monthPlan, runs, safeToday } from '../shared/calc.ts';
 import { addDays, clock, DAY_NAMES, fmtDate, isDate, monthOf, nowMin, today, weekday } from '../shared/dates.ts';
+import { inLang, L } from '../shared/lang.ts';
 import { rp } from '../shared/money.ts';
 import { nextRepeat } from '../shared/parse.ts';
 import type { Op, Scope } from '../shared/schema.ts';
@@ -17,8 +18,8 @@ type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { u
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string | Part[] };
 
 async function call(messages: Msg[], asJson: boolean, media = false) {
-  const list = backends(); let last = '';
-  if (!list.length) throw new HttpError(503, 'AI belum disiapkan. Isi AI_KEY di berkas .env.');
+  const list = backends(); let last = ['AI tidak menjawab', 'The AI did not answer'];
+  if (!list.length) throw new HttpError(503, 'AI belum disiapkan. Isi AI_KEY di berkas .env.', 'The AI is not set up. Fill in AI_KEY in the .env file.');
   for (const b of list) {
     for (const wait of [0, 1500]) {
       if (wait) await new Promise((r) => setTimeout(r, wait));
@@ -26,15 +27,15 @@ async function call(messages: Msg[], asJson: boolean, media = false) {
         const res = await fetch(b.url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${b.key}` }, signal: AbortSignal.timeout(45_000),
           body: JSON.stringify({ model: b.model, temperature: 0.25, stream: false, messages, ...(asJson ? { response_format: { type: 'json_object' } } : {}) }) });
         const raw = await res.text(); let text = '';
-        if (!res.ok) { last = `${b.name} menjawab ${res.status}`; if (res.status === 429 || res.status >= 500) continue; break; }
+        if (!res.ok) { last = [`${b.name} menjawab ${res.status}`, `${b.name} answered ${res.status}`]; if (res.status === 429 || res.status >= 500) continue; break; }
         try { text = (JSON.parse(raw) as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content ?? ''; }
         catch { for (const l of raw.split('\n')) if (l.startsWith('data:') && !l.includes('[DONE]')) try { const d = JSON.parse(l.slice(5)).choices?.[0]; text += d?.delta?.content ?? d?.message?.content ?? ''; } catch { /* partial line */ } }
         if (text.trim()) return text.trim();
-        last = `${b.name} tidak memberi jawaban`;
-      } catch (e) { last = (e as Error).name === 'TimeoutError' ? `${b.name} terlalu lama menjawab` : `${b.name} tidak bisa dihubungi`; }
+        last = [`${b.name} tidak memberi jawaban`, `${b.name} gave no answer`];
+      } catch (e) { last = (e as Error).name === 'TimeoutError' ? [`${b.name} terlalu lama menjawab`, `${b.name} took too long to answer`] : [`${b.name} tidak bisa dihubungi`, `${b.name} could not be reached`]; }
     }
   }
-  throw new HttpError(502, `${last || 'AI tidak menjawab'}. Coba lagi sebentar lagi.`);
+  throw new HttpError(502, `${last[0]}. Coba lagi sebentar lagi.`, `${last[1]}. Try again in a moment.`);
 }
 const parseJson = (t: string): Record<string, unknown> => { const s = t.replace(/^```(?:json)?\s*|\s*```$/g, ''); try { return JSON.parse(s); } catch { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a >= 0 && b > a) try { return JSON.parse(s.slice(a, b + 1)); } catch { /* below */ } return { say: t }; } };
 
@@ -115,35 +116,37 @@ function toActions(list: unknown, d: Data, date: string): Action[] {
       const items = (Array.isArray(x.items) ? x.items : []).slice(0, 40).flatMap((it: Record<string, unknown>) => { const c = d.cats.find((k) => k.code.toLowerCase() === str(it?.cat).toLowerCase()) ?? find(d.cats, it?.cat), a = mins(it?.from), b = mins(it?.to); return c && a !== undefined && b !== undefined ? [{ cat: c.id, from: a, to: b <= a ? b + 1440 : b }] : []; });
       if (items.length) out.push(hoursAction(items, day(x.date), d.cats, day(x.date) === date ? nowMin() : undefined));
     } else if (x.t === 'task' && str(x.title)) out.push(taskAction({ title: str(x.title, 200), due: isDate(x.due) ? x.due : undefined, at: mins(x.time), est: num(x.est) || undefined, pri: Math.min(3, num(x.pri)) || undefined, proj, note: str(x.note, 2000) || undefined, tags: [] }, d.projects));
-    else if (x.t === 'subtasks') { const t = d.tasks.find((k) => k.id === x.id); if (t) for (const s of (Array.isArray(x.items) ? x.items : []).slice(0, 12)) if (str(s)) out.push({ ...taskAction({ title: str(s, 200), tags: [], up: t.id, proj: t.proj }, []), detail: `langkah dari ${t.title}` }); }
-    else if (x.t === 'task_set') { const t = d.tasks.find((k) => k.id === x.id); if (!t) continue; const v: Record<string, unknown> = {}; if (isDate(x.due)) v.due = x.due; if (mins(x.time) !== undefined) v.at = mins(x.time); if (num(x.est)) v.est = num(x.est); if (str(x.title)) v.title = str(x.title, 200); if (Object.keys(v).length) out.push({ kind: 'task', label: t.title, detail: `ubah: ${[v.due && fmtDate(v.due as string), v.at !== undefined && `jam ${clock(v.at as number)}`, v.est && `${v.est} menit`, v.title].filter(Boolean).join(', ')}`, ops: [{ o: 'set', k: 'task', i: t.id, v }] }); }
-    else if (x.t === 'task_done') { const t = d.tasks.find((k) => k.id === x.id); if (t) out.push({ kind: 'done', label: `Selesai: ${t.title}`, ops: doneOps(t, true, date, t.rep && nextRepeat({ due: t.due, rep: t.rep }, date)) }); }
+    else if (x.t === 'subtasks') { const t = d.tasks.find((k) => k.id === x.id); if (t) for (const s of (Array.isArray(x.items) ? x.items : []).slice(0, 12)) if (str(s)) out.push({ ...taskAction({ title: str(s, 200), tags: [], up: t.id, proj: t.proj }, []), detail: `${L('langkah dari', 'step of')} ${t.title}` }); }
+    else if (x.t === 'task_set') { const t = d.tasks.find((k) => k.id === x.id); if (!t) continue; const v: Record<string, unknown> = {}; if (isDate(x.due)) v.due = x.due; if (mins(x.time) !== undefined) v.at = mins(x.time); if (num(x.est)) v.est = num(x.est); if (str(x.title)) v.title = str(x.title, 200); if (Object.keys(v).length) out.push({ kind: 'task', label: t.title, detail: `${L('ubah', 'change')}: ${[v.due && fmtDate(v.due as string), v.at !== undefined && `${L('jam', 'at')} ${clock(v.at as number)}`, v.est && `${v.est} ${L('menit', 'min')}`, v.title].filter(Boolean).join(', ')}`, ops: [{ o: 'set', k: 'task', i: t.id, v }] }); }
+    else if (x.t === 'task_done') { const t = d.tasks.find((k) => k.id === x.id); if (t) out.push({ kind: 'done', label: `${L('Selesai', 'Done')}: ${t.title}`, ops: doneOps(t, true, date, t.rep && nextRepeat({ due: t.due, rep: t.rep }, date)) }); }
     else if (x.t === 'block' && str(x.title)) {
       const a = mins(x.from), b = mins(x.to), on = day(x.date); let dur = a !== undefined && b !== undefined ? (b > a ? b - a : b + 1440 - a) : 60; dur = Math.min(dur, 360);
       if (a !== undefined && busy.some((k) => k.date === on && k.a !== undefined && a < k.z && a + dur > k.a)) continue;
       busy.push({ date: on, a, z: (a ?? 0) + dur }); const task = d.tasks.find((k) => k.id === x.task);
       out.push(blockAction({ title: str(x.title, 200), date: on, start: a, dur, proj: proj ?? task?.proj, task: task?.id }, d.projects));
     } else if (x.t === 'pay') { const k = find(d.debts, x.name), amt = num(x.amt); if (k && amt > 0) out.push(payAction(k, amt, day(x.date), undefined)); }
-    else if (x.t === 'debt' && str(x.name) && num(x.total) > 0 && d.wallets.length) out.push({ kind: 'debt', label: `${x.kind === 'lend' ? 'Piutang' : x.kind === 'hold' ? 'Titipan' : 'Hutang'} ${str(x.name, 80)} ${rp(num(x.total))}`, detail: isDate(x.due) ? `tenggat ${fmtDate(x.due)}` : 'tanpa tenggat', ops: [{ o: 'set', k: 'debt', i: crypto.randomUUID().slice(0, 12), v: { name: str(x.name, 80), type: x.kind === 'lend' || x.kind === 'hold' ? x.kind : 'owe', total: num(x.total), ...(isDate(x.due) ? { due: x.due } : {}) } }] });
-    else if (x.t === 'journal' && str(x.text) && d.cats.length) { const on = day(x.date), old = d.days.find((k) => k.id === on)?.jr; out.push({ kind: 'note', label: str(x.text, 200), detail: `jurnal ${fmtDate(on)}`, ops: [{ o: 'set', k: 'day', i: on, v: { jr: [old, str(x.text, 4000)].filter(Boolean).join('\n') } }] }); }
+    else if (x.t === 'debt' && str(x.name) && num(x.total) > 0 && d.wallets.length) out.push({ kind: 'debt', label: `${x.kind === 'lend' ? L('Piutang', 'Owed to you') : x.kind === 'hold' ? L('Titipan', 'Held money') : L('Hutang', 'Debt')} ${str(x.name, 80)} ${rp(num(x.total))}`, detail: isDate(x.due) ? `${L('tenggat', 'due')} ${fmtDate(x.due)}` : noDue(), ops: [{ o: 'set', k: 'debt', i: crypto.randomUUID().slice(0, 12), v: { name: str(x.name, 80), type: x.kind === 'lend' || x.kind === 'hold' ? x.kind : 'owe', total: num(x.total), ...(isDate(x.due) ? { due: x.due } : {}) } }] });
+    else if (x.t === 'journal' && str(x.text) && d.cats.length) { const on = day(x.date), old = d.days.find((k) => k.id === on)?.jr; out.push({ kind: 'note', label: str(x.text, 200), detail: `${L('jurnal', 'journal')} ${fmtDate(on)}`, ops: [{ o: 'set', k: 'day', i: on, v: { jr: [old, str(x.text, 4000)].filter(Boolean).join('\n') } }] }); }
   }
   return out;
 }
 
 export type AskBody = { text?: string; image?: string; audio?: string; date?: string; week?: string; history?: { role: 'user' | 'assistant'; text: string }[] };
-export async function ask(body: AskBody, scopes: Scope[] | null): Promise<{ say: string; heard?: string; actions: Action[] }> {
+/** The rules stay in one language, only the language of the answer changes. */
+const rules = (eng: boolean) => (eng ? RULES.replace('dalam bahasa Indonesia sehari-hari', 'dalam bahasa Inggris sehari-hari').replace(' Sapa dengan "Anda".', '').replace('katakan "saya siapkan", jangan "sudah saya catat"', 'katakan "I prepared", jangan "I saved"') + '\nThe user reads English: write "say", titles, notes and steps in plain English, even though DATA is labeled in Indonesian. Write money like Rp 163,500 and times like 09:30.' : RULES);
+export async function ask(body: AskBody, scopes: Scope[] | null, eng = false): Promise<{ say: string; heard?: string; actions: Action[] }> {
   const date = isDate(body.date) ? body.date : today(), week = isDate(body.week) ? body.week : addDays(date, -weekday(date)); let text = str(body.text, 4000), heard: string | undefined;
   const media = (v: unknown, re: RegExp) => { if (typeof v !== 'string') return null; const m = re.exec(v.slice(0, 60)); return m ? v : null; };
   const image = media(body.image, /^data:image\/(jpeg|png|webp);base64,/), audio = media(body.audio, /^data:audio\/wav;base64,/);
   if (audio) {
-    heard = (await call([{ role: 'system', content: 'Tulis ulang ucapan berbahasa Indonesia ini apa adanya. Angka uang ditulis dengan angka. Balas hanya teksnya. Kalau tidak ada ucapan, balas kosong dengan tanda -.' }, { role: 'user', content: [{ type: 'input_audio', input_audio: { data: audio.slice(audio.indexOf(',') + 1), format: 'wav' } }] }], false, true)).slice(0, 1500);
-    if (heard === '-' || !heard) throw new HttpError(422, 'Suaranya tidak terdengar. Coba dekatkan mikrofon lalu ulangi.'); text = [text, heard].filter(Boolean).join('\n');
+    heard = (await call([{ role: 'system', content: 'Tulis ulang ucapan ini apa adanya dalam bahasa aslinya, bahasa Indonesia atau Inggris. Angka uang ditulis dengan angka. Balas hanya teksnya. Kalau tidak ada ucapan, balas kosong dengan tanda -.' }, { role: 'user', content: [{ type: 'input_audio', input_audio: { data: audio.slice(audio.indexOf(',') + 1), format: 'wav' } }] }], false, true)).slice(0, 1500);
+    if (heard === '-' || !heard) throw new HttpError(422, 'Suaranya tidak terdengar. Coba dekatkan mikrofon lalu ulangi.', 'No speech was heard. Move closer to the microphone and try again.'); text = [text, heard].filter(Boolean).join('\n');
   }
-  if (!text && !image) throw new HttpError(400, 'Tulis dulu yang ingin ditanyakan atau dicatat.');
+  if (!text && !image) throw new HttpError(400, 'Tulis dulu yang ingin ditanyakan atau dicatat.', 'Write what you want to ask or add first.');
   const d = load(scopes), data = facts(d, date, week), past = (Array.isArray(body.history) ? body.history : []).slice(-6).map((h): Msg => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: str(h.text, 1200) || '-' }));
   const user = text || 'Ini foto struk atau bukti pembayaran. Catat sebagai transaksi, satu transaksi per struk, tulis isinya singkat di note.';
-  const raw = parseJson(await call([{ role: 'system', content: `${RULES}\n\nDATA\n${data}` }, ...past, { role: 'user', content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: image } }] : user }], true, !!image));
-  const actions = toActions(raw.do, d, date), say = str(raw.say, 2500).replace(/\s*[—–]\s*/g, ', ').replace(/\*\*/g, '');
-  return { say: say || (actions.length ? 'Ini yang saya siapkan. Periksa dulu sebelum disimpan.' : 'Saya belum menemukan jawabannya di catatan Anda.'), heard, actions };
+  const raw = parseJson(await call([{ role: 'system', content: `${rules(eng)}\n\nDATA\n${data}` }, ...past, { role: 'user', content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: image } }] : user }], true, !!image));
+  const actions = inLang(eng, () => toActions(raw.do, d, date)), say = str(raw.say, 2500).replace(/\s*[—–]\s*/g, ', ').replace(/\*\*/g, '');
+  return { say: say || (actions.length ? (eng ? 'This is what I prepared. Check it before saving.' : 'Ini yang saya siapkan. Periksa dulu sebelum disimpan.') : eng ? 'I could not find the answer in your notes.' : 'Saya belum menemukan jawabannya di catatan Anda.'), heard, actions };
 }
 export type { Op };

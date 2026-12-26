@@ -4,23 +4,23 @@ import { clash, firstFree, moveHours, runAt, seats, sortAt, spreadOps } from '..
 import type { Block, Task } from '../shared/types.ts';
 const D = '2026-12-28', b = (id: string, start: number, dur = 60, x: Partial<Block> = {}): Block => ({ id, date: D, title: id, start, dur, ...x });
 
-test('kursi jam: terisi, kosong, sudah lewat, dan jadwal yang melewati tengah malam', () => {
+test('time seats: taken, free, past, and events that run past midnight', () => {
   const l = [b('kuliah', 480, 90), b('tidur', 1380, 480, { date: '2026-12-27' }), b('lama', 600, 60, { arc: true })], s = seats(l, D, { from: 0, to: 720, step: 30, now: 60 });
   assert.equal(s.length, 24); assert.equal(s[0].by?.id, 'tidur'); assert.equal(s[13].by?.id, 'tidur'); assert.equal(s[14].by, undefined);
   assert.deepEqual(s.filter((x) => x.by?.id === 'kuliah').map((x) => x.at), [480, 510, 540]); assert.equal(s[20].by, undefined); assert.deepEqual([s[1].past, s[2].past], [true, false]);
 });
-test('bentrok dan waktu kosong pertama', () => {
+test('clashes and the first free time', () => {
   const l = [b('a', 480), b('c', 570, 30)]; assert.deepEqual(clash(l, D, 530, 60).map((x) => x.id), ['a', 'c']); assert.deepEqual(clash(l, D, 540, 30), []); assert.deepEqual(clash(l, D, 480, 60, 'a'), []);
   assert.equal(firstFree(l, D, 30), 540); assert.equal(firstFree(l, D, 60), 600); assert.equal(firstFree([b('x', 0, 1440)], D, 15), undefined);
 });
-test('memindahkan jam menukar isinya, tidak menghilangkan jam lain', () => {
+test('moving hours swaps them and never loses any', () => {
   const c = { 10: 'tidur', 11: 'tidur', 12: 'makan', 13: 'kuliah' }; assert.deepEqual(runAt(c, 11), { from: 10, len: 2, cat: 'tidur' }); assert.equal(runAt(c, 20), null);
   assert.deepEqual(moveHours(c, c, { from: 10, len: 2, to: 12, same: true }).dst, { 12: 'tidur', 13: 'tidur', 10: 'makan', 11: 'kuliah' });
   assert.deepEqual(moveHours(c, c, { from: 10, len: 2, to: 11, same: true }).dst, { 11: 'tidur', 12: 'tidur', 10: 'makan' });
   assert.deepEqual(moveHours(c, { 4: 'jalan' }, { from: 10, len: 2, to: 4, same: false }), { src: { 10: 'jalan', 11: null }, dst: { 4: 'tidur', 5: 'tidur' } });
   assert.deepEqual(moveHours(c, undefined, { from: 10, len: 2, to: 4, same: false, copy: true }), { src: {}, dst: { 4: 'tidur', 5: 'tidur' } });
 });
-test('urutan di antara dua tetangga', () => {
+test('sort order between two neighbours', () => {
   const l = [{ id: 'a', sort: 1 }, { id: 'b', sort: 2 }, { id: 'c' }]; assert.deepEqual(sortAt(l, 'x', 'b'), { sort: 1.5, rest: [] }); assert.equal(sortAt(l, 'x', 'a').sort, 0);
   assert.deepEqual(sortAt(l, 'x', null), { sort: 4, rest: [['c', 3]] }); assert.deepEqual(sortAt(l, 'a', 'c'), { sort: 2, rest: [['b', 1], ['c', 3]] });
 });

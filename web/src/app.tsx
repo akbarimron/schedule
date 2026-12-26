@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { api } from './lib/api.ts';
 import { calm, cx, site } from './lib/env.ts';
 import { Icon, type IconName } from './lib/icons.tsx';
+import { followLang, lang, setLang } from './lib/language.ts';
 import { A, go, usePath } from './lib/router.tsx';
 import { boot, notify, pendingCount, redo, undo, useStatus, wipe } from './lib/store.ts';
 import { Btn, IconBtn, LinkCtx, Tabs, Toasts } from './lib/ui.tsx';
@@ -62,6 +63,7 @@ function Shell() {
       <Tabs label="Halaman utama" active={nav?.href ?? ''} items={NAV.map((n) => [n.href, n.name] as const)} />
       <div className="mast-r"><Sync /><button type="button" className="note-btn" onClick={() => openQuick()}>Catat <kbd>N</kbd></button>
         <IconBtn icon="swap" label={site === 'todolist' ? 'Pindah ke Schedule' : 'Pindah ke alamat Todolist'} onClick={() => void crossTo()} />
+        <button type="button" className="ib lang-b" title={lang === 'id' ? 'Switch to English' : 'Ganti ke bahasa Indonesia'} aria-label={lang === 'id' ? 'EN, switch to English' : 'ID, ganti ke bahasa Indonesia'} onClick={() => void setLang(lang === 'id' ? 'en' : 'id')}>{lang === 'id' ? 'EN' : 'ID'}</button>
         <IconBtn icon={theme === 'dark' ? 'sun' : 'moon'} label={theme === 'dark' ? 'Pakai tema terang' : 'Pakai tema gelap'} onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); setTheme(theme === 'dark' ? 'light' : 'dark', { x: b.x + b.width / 2, y: b.y + b.height / 2 }); }} />
         <A className="ib" href="/setelan" aria-label="Setelan" title="Setelan"><Icon n="gear" /></A></div></div></header>
     <main id="isi" className="main" tabIndex={-1}><Guard at={path}><Suspense fallback={<div className="wrap sec"><p className="muted" role="status">Membuka halaman</p></div>}>
@@ -75,6 +77,7 @@ export function App() {
   const start = () => { setPhase('wait'); void boot().then((ok) => setPhase(ok ? 'in' : 'login'), () => setPhase('down')); };
   useEffect(start, []);
   useEffect(() => { if (s.state !== 'login') return; if (!pendingCount()) void wipe(); setPhase('login'); }, [s.state]);
+  useEffect(() => { if (phase === 'in' && s.ready) followLang(); }, [phase, s.ready]);
   if (phase === 'login') return <Login />;
   if (phase === 'wait' || (phase === 'in' && !s.ready)) return <div className="boot" role="status"><b>{site === 'todolist' ? 'Todolist' : 'Schedule'}</b><i /><span>{s.state === 'offline' ? 'Belum tersambung ke server' : 'Membuka catatan Anda'}</span>{s.state === 'offline' && <Btn onClick={() => location.reload()}>Coba lagi</Btn>}</div>;
   if (phase === 'down') return <div className="boot"><b>Tidak bisa dibuka</b><span>Periksa sambungan internet Anda.</span><Btn onClick={() => location.reload()}>Coba lagi</Btn></div>;

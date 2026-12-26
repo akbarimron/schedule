@@ -1,36 +1,36 @@
 # Schedule
 
-Template aplikasi harian untuk satu orang: catatan jam, uang, jadwal kuliah, dan todolist dalam satu tempat. Isinya kosong. Anda yang menentukan kategori, dompet, proyek, dan jadwalnya.
+A daily planner for one person: hours, money, the college week, and a todo list in one place. It starts empty. You choose the activities, wallets, projects and schedule.
 
-*A single-user daily planner template: hour-by-hour habit tracker, money planner, weekly schedule, and todo list. It starts empty and the interface is in Indonesian. Setup is `npm install`, `npm run setup`, `npm run build`, `npm start`.*
+The interface comes in **English and Indonesian**. Switch with the button in the header, on the sign in page, or in Settings.
 
-![Halaman Hari ini dengan data contoh](docs/hari-ini.webp)
+![The Today page with sample data](docs/today.webp)
 
-Gambar di halaman ini memakai data contoh. Repo ini tidak membawa data apa pun.
+The pictures on this page use sample data. This repository ships without any data.
 
-## Isinya
+## What is inside
 
-**Habit.** Satu hari dibagi per setengah jam. Isi dengan mengusap kisi, menyeret potongan jam, atau mengetik "tidur 22-5, kuliah 8-10". Tiap kegiatan punya warna dan poin sendiri, lalu grafiknya memperlihatkan pola tidur, belajar, dan santai.
+**Habit.** A day is split into half hours. Fill it by brushing over the grid, dragging a stretch of hours, or typing "sleep 10pm-5am, class 8-10". Every activity has its own color and points, and the charts show how you sleep, study and rest over time.
 
-![Kisi jam selama sebulan](docs/habit-bulan.webp)
+![The hour grid for a month](docs/habit-month.webp)
 
-**Planner.** Catat uang dengan satu kalimat, misalnya "bakso 10rb bca". Aplikasi menghitung uang yang benar-benar bebas setelah hutang disisihkan, dan berapa yang aman dipakai hari ini.
+**Planner.** Add money with one sentence, for example "lunch 25k cash". The app works out what is really free after debts are set aside, and how much is safe to spend today.
 
-![Uang bebas dan catatan terakhir](docs/planner.webp)
+![Free money and the latest entries](docs/planner.webp)
 
-**College.** Jadwal satu minggu yang bisa diseret. Kegiatan yang belum jelas waktunya bisa diparkir dulu, atau dikembalikan ke daftar tugas.
+**College.** One week you can drag around. An event without a clear time can be parked for a while, or sent back to the task list.
 
-![Jadwal minggu dan tempat parkir](docs/college.webp)
+![The week and the parking spot](docs/college.webp)
 
-**Todolist.** Hari ini, mendatang, papan, daftar, dan kalender. Ada proyek, tag, prioritas, pengulangan, dan pencarian. Todolist memakai alamat sendiri dan hanya bisa melihat tugas, bukan uang atau catatan harian.
+**Todolist.** Today, upcoming, board, list and calendar, with projects, tags, priorities, repeats and search. It has its own address and can only see tasks, never money or daily notes.
 
-Semua halaman tersedia dalam tema terang dan gelap, bisa dipakai dengan keyboard, dan tetap terbuka saat luring. Dari Chrome atau peramban sejenisnya, aplikasi ini bisa dipasang di laptop dan HP.
+Every page has a light and a dark theme, works with the keyboard, and still opens offline. From Chrome and similar browsers the app can be installed on a laptop or phone.
 
-![Tampilan di HP, tema gelap](docs/hp.webp)
+![On a phone, dark theme](docs/phone.webp)
 
-## Menjalankan
+## Run it
 
-Butuh Node.js 22.18 atau lebih baru.
+You need Node.js 22.18 or newer.
 
 ```bash
 npm install
@@ -39,33 +39,41 @@ npm run build
 npm start
 ```
 
-`npm run setup` menanyakan nama dan kata sandi, lalu menampilkan kunci untuk aplikasi autentikator (Google Authenticator, Aegis, dan sejenisnya). Setelah `npm start`, buka <http://schedule.localhost:3007>. Todolist ada di <http://todolist.localhost:3007>.
+`npm run setup` asks for a name and password, then shows a key for an authenticator app (Google Authenticator, Aegis and the like). After `npm start`, open <http://schedule.localhost:3007>. The todo list is at <http://todolist.localhost:3007>.
 
-Data tersimpan di folder `data/` di komputer Anda, dalam satu berkas SQLite. Folder itu tidak ikut ke git. Cadangan dan ekspor ada di halaman Setelan.
+Your data stays in the `data/` folder on your computer, in one SQLite file. Git ignores that folder. Backup and export are on the Settings page.
 
-## Mulai dari kosong
+## Starting from empty
 
-1. Buka Habit, bagian Atur, lalu buat kegiatan seperti Tidur, Kuliah, dan Makan.
-2. Buka Planner, bagian Atur, lalu buat dompet dan kategori.
-3. Buat proyek di Todolist, bagian Daftar.
-4. Isi minggu Anda di College.
+1. Open Habit, then Set up, and add activities such as Sleep, Class and Meals.
+2. Open Planner, then Set up, and add wallets and categories.
+3. Add projects in Todolist, under List.
+4. Fill in your week in College.
 
-## Asisten AI (boleh dilewati)
+## AI assistant (optional)
 
-Salin `.env.example` menjadi `.env`, lalu isi `AI_KEY`. Bawaannya memakai Gemini, dan layanan lain yang memakai format chat OpenAI bisa dipasang lewat `AI_URL` dan `AI_MODEL`. Ringkasan catatan yang diperlukan dikirim ke layanan itu saat Anda bertanya. Usulan AI selalu menunggu persetujuan Anda sebelum disimpan. Tanpa kunci, bagian lain tetap jalan.
+Copy `.env.example` to `.env` and fill in `AI_KEY`. The default is Gemini. Any other service that speaks the OpenAI chat format works through `AI_URL` and `AI_MODEL`. When you ask something, a summary of the notes it needs is sent to that service. Suggestions from the AI wait for your approval before they are saved. Without a key, everything else keeps working.
 
-## Susunan kode
+## Languages
 
-| Folder | Isi |
+New visitors get the language of their browser: Indonesian for an Indonesian browser, English for the rest. Set `APP_LANG=en` or `APP_LANG=id` in `.env` to fix the starting language.
+
+The source texts in `web/src` are Indonesian, and [`web/lang/en.ts`](web/lang/en.ts) holds the English for each of them. The build puts both in the page, so switching also works offline. After changing a text, run `npm run lang` to see which ones still need English. The tests check the same thing.
+
+Quick sentences are understood in both languages, whichever one the interface uses. Amounts are shown in rupiah. To use another currency, change [`shared/money.ts`](shared/money.ts).
+
+## Code layout
+
+| Folder | What it holds |
 | --- | --- |
-| `web/` | Tampilan, React dan CSS biasa |
-| `shared/` | Aturan yang dipakai bersama: hitungan uang, skor, pembaca kalimat, tanggal |
-| `server/` | Program lokal kecil yang menyimpan data dan memeriksa login |
-| `scripts/` | Setup, kompresi hasil build, dan impor dari ekspor |
-| `tests/` | Uji otomatis, jalankan dengan `npm test` |
+| `web/` | The interface, React and plain CSS |
+| `shared/` | Rules used on both sides: money, scores, dates, reading sentences |
+| `server/` | A small local program that stores data and checks sign in |
+| `scripts/` | Setup, translations, build compression, and import from an export |
+| `tests/` | Automated tests, run with `npm test` |
 
-Program di `server/` hanya menerima sambungan dari komputer itu sendiri dan tidak memakai pustaka tambahan. Alasan di balik tampilannya ada di [DESIGN.md](DESIGN.md).
+The program in `server/` only accepts connections from the same computer and needs no extra packages. The reasons behind the look are in [DESIGN.md](DESIGN.md).
 
-## Lisensi
+## License
 
-MIT, lihat [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

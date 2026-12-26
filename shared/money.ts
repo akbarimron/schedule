@@ -1,20 +1,23 @@
-const group = (n: number) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+import { L } from './lang.ts';
+const group = (n: number) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, L('.', ','));
+/** A decimal number with the comma or point of the language. */
+export const dec = (n: number | string) => String(n).replace('.', L(',', '.'));
 export const num = (n: number) => `${n < 0 ? '-' : ''}${group(n)}`;
 export const rp = (n: number) => `${n < 0 ? '-' : ''}Rp ${group(n)}`;
 /** Compact amount for chart labels and tight cells: 25 rb, 1,4 jt. */
 export function rpShort(n: number) {
   const a = Math.abs(n), s = n < 0 ? '-' : '';
-  const f = (x: number) => (x >= 100 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ','));
-  if (a >= 999_500_000) return `${s}${f(a / 1e9)} M`;
-  if (a >= 999_500) return `${s}${f(a / 1e6)} jt`;
-  if (a >= 1000) return `${s}${f(a / 1000)} rb`;
+  const f = (x: number) => (x >= 100 ? String(Math.round(x)) : dec(Math.round(x * 10) / 10));
+  if (a >= 999_500_000) return `${s}${f(a / 1e9)}${L(' M', 'bn')}`;
+  if (a >= 999_500) return `${s}${f(a / 1e6)}${L(' jt', 'm')}`;
+  if (a >= 1000) return `${s}${f(a / 1000)}${L(' rb', 'k')}`;
   return `${s}${Math.round(a)}`;
 }
 
-const UNIT: Record<string, number> = { rb: 1e3, ribu: 1e3, k: 1e3, jt: 1e6, juta: 1e6, m: 1e6 };
+const UNIT: Record<string, number> = { rb: 1e3, ribu: 1e3, k: 1e3, jt: 1e6, juta: 1e6, m: 1e6, mil: 1e6, million: 1e6, thousand: 1e3 };
 /** One amount such as 25rb, 25.000, 1,5jt, 12k, Rp50000. Returns null when the token is not money. */
 export function parseAmount(raw: string): number | null {
-  const m = /^(?:rp\.?\s*)?(\d[\d.,]*)\s*(rb|ribu|k|jt|juta|m)?$/i.exec(raw.trim());
+  const m = /^(?:rp\.?\s*)?(\d[\d.,]*)\s*(rb|ribu|k|jt|juta|m|mil|million|thousand)?$/i.exec(raw.trim());
   if (!m) return null;
   let digits = m[1].replace(/[.,]$/, '');
   const unit = m[2]?.toLowerCase();

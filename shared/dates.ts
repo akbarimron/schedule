@@ -1,8 +1,10 @@
 // All dates are plain local strings (YYYY-MM-DD). Arithmetic runs in UTC so daylight rules never shift a day.
-export const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-export const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-export const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-export const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+import { EN, isEn, L, pl } from './lang.ts';
+type Names = { days: string[]; day: string[]; months: string[]; month: string[] };
+const ID: Names = { days: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], day: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], month: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'] };
+const ENG: Names = { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], month: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+const names = () => (isEn() ? ENG : ID);
+export const { days: DAY_NAMES, day: DAY_SHORT, months: MONTH_NAMES, month: MONTH_SHORT } = EN ? ENG : ID;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const utc = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +(s.slice(8, 10) || 1));
@@ -23,24 +25,26 @@ export const monthDays = (ym: string) => Array.from({ length: daysInMonth(ym) },
 export const makeDate = (y: number, m: number, d: number) => { const s = `${y}-${pad(m)}-${pad(d)}`; return isDate(s) ? s : null; };
 export const range = (from: string, to: string) => { const out: string[] = []; for (let d = from; d <= to && out.length < 1500; d = addDays(d, 1)) out.push(d); return out; };
 
-export const monthName = (ym: string, year = true) => `${MONTH_NAMES[+ym.slice(5, 7) - 1]}${year ? ` ${ym.slice(0, 4)}` : ''}`;
+export const monthName = (ym: string, year = true) => `${names().months[+ym.slice(5, 7) - 1]}${year ? ` ${ym.slice(0, 4)}` : ''}`;
 /** long: "Jumat, 25 Desember 2026" · mid: "Jum, 25 Des" · short: "25 Des" */
 export function fmtDate(s: string, style: 'long' | 'mid' | 'short' = 'mid') {
-  const d = +s.slice(8, 10), m = +s.slice(5, 7) - 1, w = weekday(s);
-  if (style === 'long') return `${DAY_NAMES[w]}, ${d} ${MONTH_NAMES[m]} ${s.slice(0, 4)}`;
-  if (style === 'mid') return `${DAY_SHORT[w]}, ${d} ${MONTH_SHORT[m]}`;
-  return `${d} ${MONTH_SHORT[m]}`;
+  const d = +s.slice(8, 10), m = +s.slice(5, 7) - 1, w = weekday(s), t = names();
+  if (style === 'long') return `${t.days[w]}, ${d} ${t.months[m]} ${s.slice(0, 4)}`;
+  if (style === 'mid') return `${t.day[w]}, ${d} ${t.month[m]}`;
+  return `${d} ${t.month[m]}`;
 }
 /** Relative day name when it is close, otherwise the short date. */
 export function relDate(s: string, base = today()) {
   const n = diffDays(base, s);
-  if (n === 0) return 'Hari ini';
-  if (n === 1) return 'Besok';
-  if (n === -1) return 'Kemarin';
-  if (n > 1 && n < 7) return DAY_NAMES[weekday(s)];
-  if (n < 0 && n > -31) return `${-n} hari lalu`;
+  if (n === 0) return L('Hari ini', 'Today');
+  if (n === 1) return L('Besok', 'Tomorrow');
+  if (n === -1) return L('Kemarin', 'Yesterday');
+  if (n > 1 && n < 7) return names().days[weekday(s)];
+  if (n < 0 && n > -31) return L(`${-n} hari lalu`, `${-n} ${pl(-n, 'day', 'days')} ago`);
   return s.slice(0, 4) === base.slice(0, 4) ? fmtDate(s, 'short') : `${fmtDate(s, 'short')} ${s.slice(0, 4)}`;
 }
+/** A day name inside a sentence. English keeps the capital of weekdays and months. */
+export const low = (s: string) => (isEn() && !/^(Today|Tomorrow|Yesterday|Any)\b/.test(s) ? s : s.toLowerCase());
 /** Minutes to clock text. Values past 24:00 wrap (25 * 60 is 01.00). */
-export const clock = (min: number) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}.${pad(m % 60)}`; };
-export const durText = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h && m ? `${h} jam ${m} mnt` : h ? `${h} jam` : `${m} mnt`; };
+export const clock = (min: number) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}${L('.', ':')}${pad(m % 60)}`; };
+export const durText = (min: number) => { const h = Math.floor(min / 60), m = Math.round(min % 60); const a = `${h} ${L('jam', pl(h, 'hour', 'hours'))}`, b = `${m} ${L('mnt', 'min')}`; return h && m ? `${a} ${b}` : h ? a : b; };

@@ -1,10 +1,10 @@
 {
   "name": "schedule",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Template habit tracker, planner uang, jadwal kuliah, dan todolist",
+  "description": "Personal habit tracker, money planner, weekly schedule and todo list, in English and Indonesian",
   "engines": {
     "node": ">=22.18"
   },
@@ -14,6 +14,7 @@
     "setup": "node --disable-warning=ExperimentalWarning scripts/setup.ts",
     "start": "node --disable-warning=ExperimentalWarning server/main.ts",
     "test": "node --test tests/*.test.ts",
+    "lang": "node scripts/lang.ts",
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

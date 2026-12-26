@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { L } from '../shared/lang.ts';
 import { applyOp, badOp, KINDS, type Doc, type Kind, type Op, type Row, type Scope } from '../shared/schema.ts';
 import { cfg } from './config.ts';
 
@@ -38,12 +39,12 @@ export function applyOps(ops: Op[], o: { src: string; scopes: Scope[] | null; ba
     if (o.batch && q.seenBatch.get(o.batch)) { db.exec('ROLLBACK'); return { rev: rev(), bad }; }
     let r = rev();
     ops.forEach((op, n) => {
-      const why = badOp(op) ?? (allowed(op.k, o.scopes) ? null : 'jenis data ini tidak tersedia di alamat ini');
+      const why = badOp(op) ?? (allowed(op.k, o.scopes) ? null : L('jenis data ini tidak tersedia di alamat ini', 'this kind of data is not available at this address'));
       if (why) { bad.push({ n, why }); return; }
       const before = docOf(op.k, op.i), after = applyOp(before, op);
       const a = before ? JSON.stringify(before) : null, b = after ? JSON.stringify(after) : null;
       if (a === b) return;
-      if (b && b.length > 400_000) { bad.push({ n, why: 'isi terlalu besar' }); return; }
+      if (b && b.length > 400_000) { bad.push({ n, why: L('isi terlalu besar', 'the content is too large') }); return; }
       q.hist.run(op.k, op.i, a, now, o.src); q.put.run(op.k, op.i, b, ++r, now); changed++;
     });
     if (o.batch) q.addBatch.run(o.batch, now);

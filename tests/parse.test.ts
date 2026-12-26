@@ -25,6 +25,7 @@ const cats = [{ id: 'makan', name: 'Makan', dir: 'out', words: ['nasi', 'ayam', 
 test('spending sentences', () => {
   const tx = (s: string, past?: { note: string; cat: string; wal?: string; dir: string }[]) => parseTx(s, { wallets, cats, base, defWallet: 'bca', past });
   assert.deepEqual(tx('makan 25rb bca bakso'), { dir: 'out', amt: 25000, wal: 'bca', cat: 'makan', note: 'Makan bakso', date: base });
+  const mv = tx('transfer 50rb dari bca ke cash')!; assert.deepEqual([mv.dir, mv.wal, mv.to], ['move', 'bca', 'cash']);
   let t = tx('nasi ayam 17.000 jago kemarin')!; assert.equal(t.amt, 17000); assert.equal(t.wal, 'jago'); assert.equal(t.date, '2026-12-24'); assert.equal(t.cat, 'makan');
   t = tx('bakso 10k + 16k + 11k')!; assert.equal(t.amt, 37000);
   t = tx('masuk 400rb dari kantor ke bca')!; assert.equal(t.dir, 'in'); assert.equal(t.cat, 'gaji'); assert.equal(t.wal, 'bca');

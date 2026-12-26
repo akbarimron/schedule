@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { clock, durText, fmtDate, relDate, today } from '../../../../shared/dates.ts';
+import { clock, durText, fmtDate, low, relDate, today } from '../../../../shared/dates.ts';
 import type { Block } from '../../../../shared/types.ts';
 import { drag } from '../../lib/drag.ts';
 import { cx, smooth, todoBase } from '../../lib/env.ts';
@@ -16,7 +16,7 @@ import './peek.css';
 
 const titleOf = (v: Look, d: TaskData) => (v.k === 'task' ? d.byId.get(v.id)?.title : v.k === 'proj' ? d.proj.get(v.id)?.name : v.k === 'block' ? d.blocks.find((b) => b.id === v.id)?.title : fmtDate(v.id, 'long').replace(/ \d{4}$/, ''));
 export const blockTime = (b: Block) => (b.start === undefined ? 'kapan saja' : `${clock(b.start)} sampai ${clock(endOf(b))}`);
-export const seatBlock = (b: Block, d: TaskData) => use({ k: 'seats', title: b.title, date: b.date, start: b.start, dur: b.dur ?? 60, skip: b.id, verb: 'Pindahkan ke', apply: (date, start, dur) => smooth(() => act([set('block', b.id, { date, start, dur })], `${b.title}, ${relDate(date, d.day).toLowerCase()} jam ${clock(start)}`)), none: (date) => smooth(() => act([set('block', b.id, { date, start: null })], `${b.title}, ${relDate(date, d.day).toLowerCase()} kapan saja`)) });
+export const seatBlock = (b: Block, d: TaskData) => use({ k: 'seats', title: b.title, date: b.date, start: b.start, dur: b.dur ?? 60, skip: b.id, verb: 'Pindahkan ke', apply: (date, start, dur) => smooth(() => act([set('block', b.id, { date, start, dur })], `${b.title}, ${low(relDate(date, d.day))} jam ${clock(start)}`)), none: (date) => smooth(() => act([set('block', b.id, { date, start: null })], `${b.title}, ${low(relDate(date, d.day))} kapan saja`)) });
 /** Where the full page of this thing is. */
 function enter(v: Look) { unlook(); if (v.k === 'task') setQuery({ t: v.id }); else if (v.k === 'block') use({ k: 'block', id: v.id }); else go(v.k === 'proj' ? projPage(v.id) : v.id < today() ? `${todoBase}/kalender?h=${v.id}` : `${todoBase}/mendatang#h-${v.id}`); }
 
@@ -37,7 +37,7 @@ function DayLook({ x, d, full }: { x: string; d: TaskData; full?: boolean }) {
   const all = d.shown.filter((t) => t.due === x || (x === d.day && t.due && t.due < x && !t.done)).sort((a, b) => +!!a.done - +!!b.done || byPlan(a, b)), parts = partsOn(d, x), blocks = d.blocks.filter((b) => b.date === x && !b.task && !b.arc).sort((a, b) => (a.start ?? -1) - (b.start ?? -1)), room = full ? 200 : 8;
   return <>{blocks.length > 0 && <ul className="t-blocks">{blocks.slice(0, full ? 60 : 6).map((b) => <li key={b.id}><span className="nums">{b.start === undefined ? 'bebas' : clock(b.start)}</span><button type="button" onClick={(e) => openBlock(b.id, e.currentTarget)}>{b.title}</button><small>{b.start === undefined ? '' : `sampai ${clock(endOf(b))}`}</small></li>)}</ul>}
     {all.length + parts.length > 0 ? <ul className="tlist">{parts.map((p) => <li key={p.b.id}><PartRow p={p} d={d} /></li>)}{all.slice(0, room).map((t) => <li key={t.id}><TaskRow t={t} d={d} hideDue={t.due === x} /></li>)}</ul> : <p className="muted">Belum ada tugas di hari ini.</p>}{all.length > room && <p className="muted small">dan {all.length - room} tugas lagi</p>}
-    <TaskAdd key={x} d={d} small preset={{ due: x }} placeholder={`Tambah tugas ${relDate(x, d.day).toLowerCase()}`} /></>;
+    <TaskAdd key={x} d={d} small preset={{ due: x }} placeholder={`Tambah tugas ${low(relDate(x, d.day))}`} /></>;
 }
 function ProjLook({ id, d, full }: { id: string; d: TaskData; full?: boolean }) {
   const all = d.top.filter((t) => t.proj === id), open = all.filter((t) => !t.done).sort(byPlan), done = all.length - open.length, p = d.proj.get(id)!, room = full ? 300 : 7;

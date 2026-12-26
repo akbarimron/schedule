@@ -1,5 +1,6 @@
 // Every record is a small document. The browser and the server use the same rules to change one.
 type F = 's' | 'n' | 'b' | 'j' | 'm'; // text, number, yes/no, plain JSON, map merged key by key
+import { L } from './lang.ts';
 export type Scope = 'all' | 'habit' | 'money' | 'task';
 type Spec = { scope: Scope; f: Record<string, F> };
 export const KINDS = {
@@ -36,24 +37,24 @@ const isMap = (v: unknown): v is Doc => !!v && typeof v === 'object' && !Array.i
 /** Returns a reason when an operation is not acceptable. */
 export function badOp(op: unknown): string | null {
   const x = op as Op;
-  if (!x || typeof x !== 'object' || !(x.k in KINDS)) return 'jenis data tidak dikenal';
-  if (typeof x.i !== 'string' || !ID.test(x.i) || x.i === '__proto__') return 'id tidak valid';
+  if (!x || typeof x !== 'object' || !(x.k in KINDS)) return L('jenis data tidak dikenal', 'unknown kind of data');
+  if (typeof x.i !== 'string' || !ID.test(x.i) || x.i === '__proto__') return L('id tidak valid', 'the id is not valid');
   if (x.o === 'del') return null;
-  if (x.o !== 'set' || !isMap(x.v)) return 'isi perubahan tidak valid';
+  if (x.o !== 'set' || !isMap(x.v)) return L('isi perubahan tidak valid', 'the change is not valid');
   const f = KINDS[x.k].f as Record<string, F>;
   for (const [k, v] of Object.entries(x.v)) {
     const t = Object.hasOwn(f, k) ? f[k] : undefined;
-    if (!t) return `kolom ${k.slice(0, 20)} tidak dikenal`;
+    if (!t) return L(`kolom ${k.slice(0, 20)} tidak dikenal`, `field ${k.slice(0, 20)} is unknown`);
     if (v === null) continue;
-    if (t === 's' && (typeof v !== 'string' || v.length > 20_000)) return `kolom ${k} harus teks`;
-    if (t === 'n' && (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1e13)) return `kolom ${k} harus angka`;
-    if (t === 'b' && typeof v !== 'boolean') return `kolom ${k} harus ya atau tidak`;
-    if (t === 'j' && JSON.stringify(v).length > 60_000) return `kolom ${k} terlalu besar`;
+    if (t === 's' && (typeof v !== 'string' || v.length > 20_000)) return L(`kolom ${k} harus teks`, `field ${k} must be text`);
+    if (t === 'n' && (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1e13)) return L(`kolom ${k} harus angka`, `field ${k} must be a number`);
+    if (t === 'b' && typeof v !== 'boolean') return L(`kolom ${k} harus ya atau tidak`, `field ${k} must be yes or no`);
+    if (t === 'j' && JSON.stringify(v).length > 60_000) return L(`kolom ${k} terlalu besar`, `field ${k} is too large`);
     if (t === 'm') {
-      if (!isMap(v)) return `kolom ${k} harus berupa peta`;
+      if (!isMap(v)) return L(`kolom ${k} harus berupa peta`, `field ${k} must be a map`);
       for (const [mk, mv] of Object.entries(v)) {
-        if (!KEY.test(mk) || mk === '__proto__') return `kunci ${mk.slice(0, 20)} tidak valid`;
-        if (mv !== null && !['string', 'number', 'boolean'].includes(typeof mv) && JSON.stringify(mv).length > 4000) return `nilai ${mk} terlalu besar`;
+        if (!KEY.test(mk) || mk === '__proto__') return L(`kunci ${mk.slice(0, 20)} tidak valid`, `key ${mk.slice(0, 20)} is not valid`);
+        if (mv !== null && !['string', 'number', 'boolean'].includes(typeof mv) && JSON.stringify(mv).length > 4000) return L(`nilai ${mk} terlalu besar`, `value ${mk} is too large`);
       }
     }
   }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { dec } from '../../../../shared/money.ts';
 import { DEFAULT_LEVELS, SLOTS, type Level } from '../../../../shared/calc.ts';
 import { addDays, nowMin, today, weekday } from '../../../../shared/dates.ts';
 import { moveHours, runAt } from '../../../../shared/slots.ts';
@@ -48,7 +49,7 @@ const span2 = (at: number) => `${hh(Math.floor(at / 2) % 24)}${at % 2 ? '.30' : 
 export function carry(e: PointerEvent<HTMLElement>, o: { date: string; slot: number; half: boolean; day: (d: string) => Day | undefined; cats: Map<string, Cat>; at: (x: number, y: number) => { date: string; slot: number } | null; cell: (date: string, h: number) => HTMLElement | null; show: (s: Shift | null) => void }) {
   const run = runAt(o.day(o.date)?.c, o.slot), cat = run && o.cats.get(run.cat); if (!run || !cat) return false; const off = o.half ? o.slot - run.from : (Math.floor(o.slot / 2) - Math.floor(run.from / 2)) * 2; let ghost: Lift | null = null, now: Shift | null = null, copy = e.altKey;
   const aim = (x: number, y: number) => { const t = o.at(x, y); if (!t) return null; const at = Math.max(0, Math.min(48 - run.len, t.slot - off + (o.half ? 0 : run.from % 2))), same = t.date === o.date; return { from: o.date, date: t.date, at, len: run.len, copy, ...moveHours(o.day(o.date)?.c, o.day(t.date)?.c, { from: run.from, len: run.len, to: at, same, copy }) }; };
-  pull(e, { now: true, start: () => { copy = e.altKey; ghost = lift(chip(cat, `${run.len / 2} jam`.replace('.', ',')), e.clientX, e.clientY, { box: new DOMRect(e.clientX - 46, e.clientY - 22, 92, 44) }); }, move: (x, y) => { ghost?.to(x, y); const n = aim(x, y); if (n?.date !== now?.date || n?.at !== now?.at) { now = n; o.show(n); } },
+  pull(e, { now: true, start: () => { copy = e.altKey; ghost = lift(chip(cat, dec(`${run.len / 2} jam`)), e.clientX, e.clientY, { box: new DOMRect(e.clientX - 46, e.clientY - 22, 92, 44) }); }, move: (x, y) => { ghost?.to(x, y); const n = aim(x, y); if (n?.date !== now?.date || n?.at !== now?.at) { now = n; o.show(n); } },
     end: (ok) => { const n = now, moved = ok && n && (n.date !== n.from || n.at !== run.from); plainly(() => { o.show(null); if (moved) act([...(n.date !== n.from && !n.copy ? [set('day', n.from, { c: n.src as Record<string, string> })] : []), set('day', n.date, { c: n.dst as Record<string, string> })], `${cat.name} ${n.copy ? 'disalin' : 'pindah'} ke jam ${span2(n.at)} sampai ${span2(n.at + n.len)}${n.date === n.from ? '' : `, ${+n.date.slice(8)}/${+n.date.slice(5, 7)}`}`); }); const el = o.cell(moved ? n.date : o.date, Math.floor((moved ? n.at : run.from) / 2)); ghost?.land(el?.getBoundingClientRect() ?? null); if (moved) landed(el, 160); } });
   return true;
 }

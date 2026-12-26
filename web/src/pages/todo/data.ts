@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { doneOps } from '../../../../shared/actions.ts';
-import { relDate, today } from '../../../../shared/dates.ts';
+import { low, relDate, today } from '../../../../shared/dates.ts';
 import { nextRepeat } from '../../../../shared/parse.ts';
 import { newId, type Op } from '../../../../shared/schema.ts';
 import { DEFAULT_COLS, type Block, type Project, type Task } from '../../../../shared/types.ts';
@@ -36,7 +36,7 @@ export const nextWork = (t: Task, d: TaskData) => (d.work.get(t.id) ?? []).find(
 export const colsOf = (p?: Project) => (p?.cols?.length ? p.cols : DEFAULT_COLS);
 export const colOf = (t: Task, cols: ReturnType<typeof colsOf>) => (t.done ? cols.find((c) => c.done) ?? cols.at(-1)! : cols.find((c) => c.id === t.col && !c.done) ?? cols[0]).id;
 export const finish = (t: Task, done: boolean, day: string): Op[] => doneOps(t, done, day, done && t.rep ? nextRepeat({ due: t.due, rep: t.rep }, day) : undefined);
-export const finishLabel = (t: Task, done: boolean, day: string) => (!done ? `Dibuka lagi: ${t.title}` : t.rep ? `Selesai, berikutnya ${relDate(nextRepeat({ due: t.due, rep: t.rep }, day), day).toLowerCase()}: ${t.title}` : `Selesai: ${t.title}`);
+export const finishLabel = (t: Task, done: boolean, day: string) => (!done ? `Dibuka lagi: ${t.title}` : t.rep ? `Selesai, berikutnya ${low(relDate(nextRepeat({ due: t.due, rep: t.rep }, day), day))}: ${t.title}` : `Selesai: ${t.title}`);
 export const change = (t: Task, v: Partial<{ [K in keyof Omit<Task, 'id'>]: Task[K] | null }>, label: string, quiet = false) => act([set('task', t.id, v)], label, quiet);
 export const repText = (t: Task) => { const r = t.rep; if (!r) return ''; const D = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']; if (r.days?.length) return r.days.join() === '1,2,3,4,5' ? 'tiap hari kerja' : `tiap ${r.days.map((x) => D[x]).join(', ')}`; const u = { day: 'hari', week: 'minggu', month: 'bulan' }[r.t]; return r.n > 1 ? `tiap ${r.n} ${u}` : `tiap ${u}`; };
 /** Removes a task together with its steps. */

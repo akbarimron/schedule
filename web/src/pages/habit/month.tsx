@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { dec } from '../../../../shared/money.ts';
 import { dayScore, filled, levelIndex, levelOf } from '../../../../shared/calc.ts';
 import { addMonths, DAY_SHORT, fmtDate, monthDays, monthName, monthOf, today, weekday } from '../../../../shared/dates.ts';
 import type { Cat, Day } from '../../../../shared/types.ts';
@@ -45,5 +46,5 @@ export function Month({ date, onDate, brush, moving, half, cats }: { date: strin
       <thead><tr><th scope="col"><span className="sr">Tanggal</span></th>{HOURS.map((h) => <th key={h} scope="col">{hh(h)}</th>)}<th scope="col">Skor</th></tr></thead>
       <tbody>{dates.map((d, i) => <Row key={d} date={d} day={byId.get(d)} map={cats.map} now={d === today()} open={d === date} score={scores[i]} lv={levelIndex(scores[i], levels)} max={max} sel={n && i >= n.a && i <= n.z ? `${n.l},${n.r},${box!.d2 === i ? box!.h2 : -1},${+(i === n.a)},${+(i === n.z)}` : !box && i === 0 ? '-1,-1,0,0,0' : ''} />)}</tbody></table></div>
     {typing.shown && <span className="typing fixed">{typing.shown}</span>}
-    {some ? <p className="muted small mfoot">Rata-rata bulan ini {(() => { const f = scores.filter((_, i) => filled(byId.get(dates[i])) >= 12), a = f.length ? Math.round((f.reduce((x, y) => x + y, 0) / f.length) * 10) / 10 : 0; return f.length ? `${String(a).replace('.', ',')}, ${levelOf(a, levels).label.toLowerCase()}, dari ${f.length} hari yang terisi separuh lebih` : 'belum bisa dihitung, isi minimal setengah hari dulu'; })()}.</p> : <p className="muted mfoot">{monthName(ym)} belum ada isinya.</p>}</section>;
+    {some ? <p className="muted small mfoot">Rata-rata bulan ini {(() => { const f = scores.filter((_, i) => filled(byId.get(dates[i])) >= 12), a = f.length ? Math.round((f.reduce((x, y) => x + y, 0) / f.length) * 10) / 10 : 0; return f.length ? `${dec(a)}, ${levelOf(a, levels).label.toLowerCase()}, dari ${f.length} hari yang terisi separuh lebih` : 'belum bisa dihitung, isi minimal setengah hari dulu'; })()}.</p> : <p className="muted mfoot">{monthName(ym)} belum ada isinya.</p>}</section>;
 }

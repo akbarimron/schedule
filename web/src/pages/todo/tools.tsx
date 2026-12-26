@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { addDays, addMonths, DAY_NAMES, DAY_SHORT, daysInMonth, durText, fmtDate, monthName, monthOf, relDate, startOfWeek, weekday } from '../../../../shared/dates.ts';
+import { addDays, addMonths, DAY_NAMES, DAY_SHORT, daysInMonth, durText, fmtDate, low, monthName, monthOf, relDate, startOfWeek, weekday } from '../../../../shared/dates.ts';
 import { newId, type Op } from '../../../../shared/schema.ts';
 import { sortAt, spreadOps } from '../../../../shared/slots.ts';
 import type { Project, Task } from '../../../../shared/types.ts';
@@ -48,7 +48,7 @@ export function PickSheet({ d, src, open }: { d: TaskData; src: Of<'pick'>; open
   return <Sheet open={open} onClose={() => use(null)} title={src.title} wide className="pick-s" foot={src.one ? undefined : <><Btn look="solid" disabled={!on.size} onClick={() => finish(on)}>{src.verb(on.size)}</Btn>{on.size > 0 && <Btn look="quiet" onClick={() => setOn(new Set())}>Kosongkan</Btn>}</>}>
     {src.hint && <p>{src.hint}</p>}<FilterBar d={d} f={f} set={(v) => { setF({ ...f, ...v }); setN(60); }} hits={rows.length + extra.length} /><Switch label="Ikutkan yang sudah selesai" on={done} onChange={setDone} />{done && <p className="muted small">Tugas selesai yang dipilih dibuat ulang sebagai tugas baru, yang lama tetap tercatat.</p>}
     {extra.length > 0 && <section><h3>Pernah Anda jadwalkan</h3><ul className="tlist">{extra.map((x) => line(x.id, x.title, [d.proj.get(x.proj ?? '')?.name, x.dur && durText(x.dur)].filter(Boolean).join(', ')))}</ul></section>}
-    {heads.map((h) => <section key={h || 'x'}><h3><i className="dot" style={{ '--dc': d.proj.get(h)?.color } as CSSProperties} />{d.proj.get(h)?.name ?? 'Tanpa proyek'}</h3><ul className="tlist">{sees.filter((t) => (t.proj && d.proj.has(t.proj) ? t.proj : '') === h).map((t) => line(t.id, t.title, [t.done ? `selesai ${relDate(t.done, d.day).toLowerCase()}` : t.due && relDate(t.due, d.day), t.est && durText(t.est), t.pri === 3 && 'penting'].filter(Boolean).join(', ')))}</ul></section>)}
+    {heads.map((h) => <section key={h || 'x'}><h3><i className="dot" style={{ '--dc': d.proj.get(h)?.color } as CSSProperties} />{d.proj.get(h)?.name ?? 'Tanpa proyek'}</h3><ul className="tlist">{sees.filter((t) => (t.proj && d.proj.has(t.proj) ? t.proj : '') === h).map((t) => line(t.id, t.title, [t.done ? `selesai ${low(relDate(t.done, d.day))}` : t.due && relDate(t.due, d.day), t.est && durText(t.est), t.pri === 3 && 'penting'].filter(Boolean).join(', ')))}</ul></section>)}
     {rows.length > n && <Btn onClick={() => setN(n + 100)}>Tampilkan {Math.min(100, rows.length - n)} lagi</Btn>}{!rows.length && !extra.length && <Empty title="Tidak ada yang cocok">Ganti kata carinya, pilih kategori lain, atau ikutkan yang sudah selesai.</Empty>}</Sheet>;
 }
 

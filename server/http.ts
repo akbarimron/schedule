@@ -3,7 +3,9 @@ import zlib from 'node:zlib';
 import { cfg, type Site } from './config.ts';
 
 export type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; url: URL; site: Site; ip: string; user?: string; session?: string };
-export class HttpError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
+/** Carries the message in both languages. The answer uses the one the page asked for. */
+export class HttpError extends Error { status: number; eng: string; constructor(status: number, message: string, eng: string) { super(message); this.status = status; this.eng = eng; } }
+export const wantsEnglish = (req: http.IncomingMessage) => req.headers['x-lang'] === 'en';
 
 export const normIp = (raw?: string) => { const s = (raw ?? '').trim(); return s.startsWith('::ffff:') ? s.slice(7) : s; };
 export const clientIp = (req: http.IncomingMessage) => normIp(req.socket.remoteAddress);
@@ -14,12 +16,12 @@ export function cookies(req: http.IncomingMessage) {
 }
 export async function readBody(req: http.IncomingMessage, max = 1_000_000) {
   const chunks: Buffer[] = []; let n = 0;
-  for await (const c of req) { n += (c as Buffer).length; if (n > max) throw new HttpError(413, 'Data yang dikirim terlalu besar.'); chunks.push(c as Buffer); }
+  for await (const c of req) { n += (c as Buffer).length; if (n > max) throw new HttpError(413, 'Data yang dikirim terlalu besar.', 'The data sent is too large.'); chunks.push(c as Buffer); }
   return Buffer.concat(chunks);
 }
 export async function readJson<T>(req: http.IncomingMessage, max?: number): Promise<T> {
-  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'Permintaan harus berupa JSON.');
-  try { return JSON.parse((await readBody(req, max)).toString('utf8')) as T; } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, 'JSON tidak bisa dibaca.'); }
+  if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'Permintaan harus berupa JSON.', 'The request must be JSON.');
+  try { return JSON.parse((await readBody(req, max)).toString('utf8')) as T; } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, 'JSON tidak bisa dibaca.', 'The JSON could not be read.'); }
 }
 const BASE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cross-origin-resource-policy': 'same-origin' };
 export const headers = (extra: Record<string, string> = {}) => ({ ...BASE, ...(cfg.insecure ? {} : { 'strict-transport-security': 'max-age=31536000' }), ...extra });

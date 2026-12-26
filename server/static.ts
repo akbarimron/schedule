@@ -29,17 +29,18 @@ export function serveFile(c: Ctx, name: string) {
   const a = files.get(name); if (!a || name === 'index.html') return false;
   send(c, a, a.immutable ? 'public, max-age=31536000, immutable' : 'no-cache'); return true;
 }
-const NAMES: Record<Site, [string, string]> = { schedule: ['Schedule', 'Habit per jam, keuangan, dan jadwal kuliah dalam satu tempat.'], todolist: ['Todolist', 'Tugas, papan, dan kalender Anda dalam satu tempat.'] };
+const NAMES: Record<Site, [string, string, string]> = { schedule: ['Schedule', 'Habit per jam, keuangan, dan jadwal kuliah dalam satu tempat.', 'Hourly habits, money, and the college week in one place.'], todolist: ['Todolist', 'Tugas, papan, dan kalender Anda dalam satu tempat.', 'Your tasks, board and calendar in one place.'] };
+const SHORT: Record<Site, [string, string, string][]> = { schedule: [['/habit', 'Isi jam hari ini', 'Fill in today'], ['/planner', 'Catat pengeluaran', 'Add an expense'], ['/college', 'Jadwal minggu ini', 'This week']], todolist: [['/', 'Tugas hari ini', 'Today'], ['/papan', 'Papan', 'Board']] };
 export function servePage(c: Ctx, status = 200) {
-  const [name, about] = NAMES[c.site], other = c.site === 'schedule' ? cfg.todoUrl : cfg.scheduleUrl;
-  const html = Buffer.from(shell.replaceAll('%SITE%', c.site).replaceAll('%NAME%', name).replaceAll('%ABOUT%', about).replaceAll('%OTHER%', other));
+  const [name, id, eng] = NAMES[c.site], about = cfg.lang === 'en' ? eng : id, other = c.site === 'schedule' ? cfg.todoUrl : cfg.scheduleUrl;
+  const html = Buffer.from(shell.replaceAll('%SITE%', c.site).replaceAll('%NAME%', name).replaceAll('%ABOUT%', about).replaceAll('%OTHER%', other).replaceAll('%LANG%', cfg.lang));
   const csp = `default-src 'none'; script-src 'self' ${scripts}; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src blob:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
   c.res.writeHead(status, headers({ 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': csp, 'permissions-policy': 'camera=(), geolocation=(), microphone=(self)', 'x-frame-options': 'DENY', 'content-length': String(html.length) }));
   c.res.end(c.req.method === 'HEAD' ? undefined : html);
 }
 export function serveManifest(c: Ctx) {
-  const [name, about] = NAMES[c.site], body = JSON.stringify({ id: '/', name, short_name: name, description: about, lang: 'id', start_url: '/', scope: '/', display: 'standalone', launch_handler: { client_mode: 'focus-existing' }, background_color: '#fbf9f5', theme_color: '#fbf9f5',
+  const en = c.url.searchParams.get('l') === 'en', [name, id, eng] = NAMES[c.site], about = en ? eng : id, body = JSON.stringify({ id: '/', name, short_name: name, description: about, lang: en ? 'en' : 'id', start_url: '/', scope: '/', display: 'standalone', launch_handler: { client_mode: 'focus-existing' }, background_color: '#fbf9f5', theme_color: '#fbf9f5',
     icons: [192, 512].flatMap((s) => [{ src: `/_assets/icon-${c.site}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' }, { src: `/_assets/icon-${c.site}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'maskable' }]),
-    shortcuts: c.site === 'schedule' ? [{ name: 'Isi jam hari ini', url: '/habit' }, { name: 'Catat pengeluaran', url: '/planner' }, { name: 'Jadwal minggu ini', url: '/college' }] : [{ name: 'Tugas hari ini', url: '/' }, { name: 'Papan', url: '/papan' }] });
+    shortcuts: SHORT[c.site].map(([url, a, b]) => ({ name: en ? b : a, url })) });
   c.res.writeHead(200, headers({ 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-cache' })); c.res.end(body);
 }

@@ -45,6 +45,7 @@ svg{display:block;flex:none} [hidden]{display:none!important} hr{border:0;border
 .mast-in{max-width:var(--max);margin:auto;padding:0 var(--pad);height:var(--mast);display:flex;align-items:center;gap:clamp(.75rem,2vw,2.25rem)}
 .brand{font-size:1.32rem;font-weight:760;letter-spacing:-.035em;color:inherit;text-decoration:none;padding:.5rem 0} .mast .ib{color:var(--band-ink)}
 .mast .ib:hover{background:var(--band-soft)} .mast-r{margin-left:auto;display:flex;align-items:center;gap:.25rem}
+.lang-b{font-size:.86rem;font-weight:640} .login-l button{min-height:2.75rem;padding:0;text-decoration:underline;text-underline-offset:.25em;color:var(--ink)}
 .note-btn{display:inline-flex;align-items:center;gap:.6rem;min-height:2.6rem;padding:0 .7rem 0 1rem;border-radius:var(--r2);background:var(--band-ink);color:var(--band);font-weight:620;transition:transform var(--t1) var(--ease)} .note-btn:active{transform:scale(.97)}
 kbd{font:600 .74rem/1 'Outfit Variable',sans-serif;border:1.5px solid currentColor;border-radius:var(--r1);padding:.22rem .38rem}
 .tabs{position:relative;display:flex;gap:clamp(.9rem,1.8vw,1.75rem);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain} .tabs::-webkit-scrollbar{display:none}
