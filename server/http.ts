@@ -6,12 +6,7 @@ export type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; url: UR
 export class HttpError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 
 export const normIp = (raw?: string) => { const s = (raw ?? '').trim(); return s.startsWith('::ffff:') ? s.slice(7) : s; };
-/** The tunnel runs in Docker, so its header is believed only from loopback or the Docker range. */
-const trusted = (ip: string) => ip === '127.0.0.1' || ip === '::1' || /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
-export function clientIp(req: http.IncomingMessage) {
-  const peer = normIp(req.socket.remoteAddress), cf = req.headers['cf-connecting-ip'];
-  return trusted(peer) && typeof cf === 'string' && cf.length < 64 ? normIp(cf) : peer;
-}
+export const clientIp = (req: http.IncomingMessage) => normIp(req.socket.remoteAddress);
 export function cookies(req: http.IncomingMessage) {
   const out: Record<string, string> = {};
   for (const part of (req.headers.cookie ?? '').split(';')) { const i = part.indexOf('='); if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
