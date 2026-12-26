@@ -1,0 +1,12 @@
+// Drawn for this app: 24 grid, 2.4 stroke, square ends, so they belong to the thick line motif.
+const I = {
+  today: 'M2 12h20M7 7v5M17 12v5', habit: 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z', planner: 'M2 8h20M2 16h9M14 16h2M19 16h2', college: 'M3 5h18v15H3zM3 10h18M9 10v10M15 10v10', todo: 'M3 12l5 5L21 5',
+  plus: 'M12 4v16M4 12h16', close: 'M5 5l14 14M19 5L5 19', left: 'M15 4l-8 8 8 8', right: 'M9 4l8 8-8 8', down: 'M4 9l8 8 8-8', up: 'M4 15l8-8 8 8', more: 'M4 12h3M10.5 12h3M17 12h3', check: 'M4 12.5l5.5 5.5L20 6.5',
+  search: 'M16.5 10.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15 15l6 6', sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',
+  gear: 'M3 7h10M17 7h4M3 17h4M11 17h10M15 4v6M9 14v6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', edit: 'M4 20h4L20 8l-4-4L4 16zM13 7l4 4', mic: 'M9 4h6v9H9zM5 11v2a7 7 0 0 0 14 0v-2M12 20v3', camera: 'M3 7h5l2-3h4l2 3h5v13H3zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z',
+  undo: 'M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3', copy: 'M8 8h12v12H8zM4 16V4h12', repeat: 'M4 11V7h13M14 3l4 4-4 4M20 13v4H7M10 13l-4 4 4 4', flag: 'M5 22V3h14l-4 5 4 5H5', link: 'M10 14l10-10M13 4h7v7M18 14v6H4V6h6', clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 6.5V12l4 3',
+  box: 'M3 4h18v5H3zM5 9v11h14V9M9.5 13.5h5', split: 'M3 4h18v16H3zM13 4v16', pick: 'M4 6h16M4 12h9M4 18h9M18 13v8M14 17h8', seat: 'M6 4h12v9H6zM4 11v7h16v-7M7 18v3M17 18v3', page: 'M4 3h16v18H4zM4 9h16',
+  park: 'M4 3h16v18H4zM9.5 17V7.5h3a3 3 0 0 1 0 6h-3', download: 'M12 3v12M6 10l6 6 6-6M4 21h16', filter: 'M3 5h18M7 12h10M10 19h4', doc: 'M5 3h9l5 5v13H5zM13.5 3v6H19M8.5 13h7M8.5 17h4', grip: 'M9 5v2M15 5v2M9 11v2M15 11v2M9 17v2M15 17v2', out: 'M10 4H4v16h6M9 12h12M16 7l5 5-5 5', swap: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', key: 'M3 6h18v12H3zM7 10h2M11 10h2M15 10h2M8 14h8', image: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5', off: 'M3 3l18 18M7 8a8 8 0 0 0-4 4s3.5 6 9 6a9 9 0 0 0 4-1M11 6.1h1c5.5 0 9 5.9 9 5.9a15 15 0 0 1-2 2.6',
+} as const;
+export type IconName = keyof typeof I;
+export const Icon = ({ n, size = 20, className }: { n: IconName; size?: number; className?: string }) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true" focusable="false"><path d={I[n]} /></svg>;
